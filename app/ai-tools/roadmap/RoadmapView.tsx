@@ -1,14 +1,12 @@
 "use client"
 
 import { RoadmapResult, Milestone } from "@/types"
-import { Loader2, BookOpen, Clock, Lightbulb, CheckCircle2 } from "lucide-react"
+import { Clock, Lightbulb, CheckCircle2 } from "lucide-react"
 
 interface RoadmapViewProps {
     roadmap: RoadmapResult;
     onReset: () => void;
     onSelectMilestone: (milestone: Milestone) => void;
-    onBuildCourse: (topic: string) => void;
-    generatingCourse: boolean;
     view: "generator" | "history";
 }
 
@@ -16,8 +14,6 @@ export default function RoadmapView({
     roadmap,
     onReset,
     onSelectMilestone,
-    onBuildCourse,
-    generatingCourse,
     view
 }: RoadmapViewProps) {
     return (
@@ -33,14 +29,6 @@ export default function RoadmapView({
                             className="px-6 py-3 bg-white text-black rounded-xl text-xs font-black hover:bg-slate-200 transition-all uppercase tracking-widest shadow-xl"
                         >
                             {view === "history" ? "Back to History" : "Build Another Path"}
-                        </button>
-                        <button
-                            onClick={() => onBuildCourse(roadmap.title)}
-                            disabled={generatingCourse}
-                            className="px-6 py-3 bg-blue-600 text-white rounded-xl text-xs font-black hover:bg-blue-700 transition-all uppercase tracking-widest shadow-xl flex items-center gap-2"
-                        >
-                            {generatingCourse ? <Loader2 className="w-4 h-4 animate-spin" /> : <BookOpen className="w-4 h-4" />}
-                            Generate Full Course
                         </button>
                     </div>
                 </div>
@@ -106,21 +94,6 @@ export default function RoadmapView({
                                 </div>
                             ))}
                         </div>
-                    </div>
-
-                    <div className="bg-blue-600 rounded-4xl p-10 text-white relative overflow-hidden group">
-                        <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 blur-3xl -mr-24 -mt-24 rounded-full group-hover:scale-150 transition-transform duration-1000" />
-                        <h4 className="text-2xl font-black mb-4 uppercase tracking-tighter">Ready to Start?</h4>
-                        <p className="text-blue-100 text-sm mb-8 font-medium leading-relaxed">
-                            Convert this roadmap into a full interactive course with AI-generated lessons and quizzes.
-                        </p>
-                        <button
-                            onClick={() => onBuildCourse(roadmap.title)}
-                            disabled={generatingCourse}
-                            className="w-full py-4 bg-white text-blue-600 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-100 transition-all shadow-xl active:scale-95 disabled:opacity-50"
-                        >
-                            {generatingCourse ? <Loader2 className="w-4 animate-spin" /> : "Kickoff Roadmap"}
-                        </button>
                     </div>
                 </div>
             </div>
