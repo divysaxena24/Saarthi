@@ -265,16 +265,6 @@ export interface ProfileWithRelations extends UserProfile {
     insights?: ProfileInsight | null;
 }
 // History & Other Types
-export interface UserCourse {
-    id: number;
-    userEmail: string;
-    title: string;
-    description: string;
-    targetField: string | null;
-    roadmapData: any;
-    createdAt: Date;
-}
-
 export interface WritingDoc {
     id: number;
     userEmail: string;
