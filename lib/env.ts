@@ -10,7 +10,6 @@ const serverEnvSchema = z.object({
     NEXT_PUBLIC_NEON_DB_CONNECTION_STRING: z.string().min(1, "Database connection string is required"),
     NEXT_PUBLIC_SUPABASE_URL: z.string().min(1, "Supabase URL is required"),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1, "Supabase service role key is required"),
-    YOUTUBE_API_KEY: z.string().min(1, "YouTube API key is required"),
 });
 
 function validateEnv() {
