@@ -1,12 +1,11 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { useSearchParams, useRouter } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import {
     Map,
     Sparkles,
     Loader2,
-    BookOpen,
     Send,
     History,
     Target,
@@ -18,7 +17,6 @@ import {
 import axios from "axios"
 import Link from "next/link"
 import { toast } from "sonner"
-import { createCourseAction } from "@/app/actions/courseActions"
 import { deleteRoadmapAction, getRoadmapHistoryAction } from "@/app/actions/roadmapActions"
 import { RoadmapSkeleton } from "@/components/ToolSkeletons"
 import { Milestone, RoadmapResult } from "@/types"
@@ -44,9 +42,7 @@ export default function RoadmapClient({ initialHistory }: RoadmapClientProps) {
     const [view, setView] = useState<"generator" | "history">("generator")
     const [history, setHistory] = useState<RoadmapResult[]>(initialHistory)
     const [fetchingHistory, setFetchingHistory] = useState(false)
-    const [generatingCourse, setGeneratingCourse] = useState(false)
 
-    const router = useRouter()
     const searchParams = useSearchParams()
     const selectedId = searchParams.get("id")
 
@@ -123,40 +119,11 @@ export default function RoadmapClient({ initialHistory }: RoadmapClientProps) {
         }
     }
 
-    const handleBuildCourse = async (topic: string, milestone?: Milestone, index?: number) => {
-        setGeneratingCourse(true)
-        const loadingToast = toast.loading("Generating your personalized course content...")
-        try {
-            const result = await createCourseAction(
-                topic,
-                currentLevel || "Intermediate",
-                timeline || "4 Weeks",
-                "Mastery",
-                roadmap?.id ? Number(roadmap.id) : undefined,
-                index
-            )
-
-            if (result.success) {
-                toast.success("Course generated successfully!", { id: loadingToast })
-                router.push(`/ai-tools/course?id=${result.courseId}`)
-            } else {
-                throw new Error(result.error)
-            }
-        } catch (err: any) {
-            console.error("COURSE GENERATION ERROR:", err)
-            toast.error(err.message || "Failed to generate course", { id: loadingToast })
-        } finally {
-            setGeneratingCourse(false)
-        }
-    }
-
     return (
         <div className="max-w-7xl mx-auto px-6 pb-20">
             <MilestoneDialog
                 milestone={selectedMilestone}
                 onClose={() => setSelectedMilestone(null)}
-                onBuildCourse={handleBuildCourse}
-                generatingCourse={generatingCourse}
             />
 
             <div className="flex gap-4 mb-10 bg-white/5 backdrop-blur-xl p-1.5 rounded-2xl w-fit border border-white/10 shadow-2xl self-start md:self-end">
@@ -181,8 +148,6 @@ export default function RoadmapClient({ initialHistory }: RoadmapClientProps) {
                     roadmap={roadmap}
                     onReset={() => setRoadmap(null)}
                     onSelectMilestone={setSelectedMilestone}
-                    onBuildCourse={handleBuildCourse}
-                    generatingCourse={generatingCourse}
                     view={view}
                 />
             ) : view === "generator" ? (
