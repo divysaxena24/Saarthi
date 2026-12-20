@@ -8,16 +8,13 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog"
 import { Milestone } from "@/types"
-import { Loader2, Sparkles } from "lucide-react"
 
 interface MilestoneDialogProps {
     milestone: Milestone | null;
     onClose: () => void;
-    onBuildCourse: (topic: string, milestone?: Milestone) => void;
-    generatingCourse: boolean;
 }
 
-export default function MilestoneDialog({ milestone, onClose, onBuildCourse, generatingCourse }: MilestoneDialogProps) {
+export default function MilestoneDialog({ milestone, onClose }: MilestoneDialogProps) {
     if (!milestone) return null;
 
     return (
@@ -36,14 +33,6 @@ export default function MilestoneDialog({ milestone, onClose, onBuildCourse, gen
                         <DialogDescription className="text-slate-400 font-medium">
                             Deep dive and actionable steps for this milestone.
                         </DialogDescription>
-                        <button
-                            onClick={() => onBuildCourse(milestone.goal, milestone)}
-                            disabled={generatingCourse}
-                            className="mt-4 w-full py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black transition-all uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 active:scale-95 disabled:opacity-50"
-                        >
-                            {generatingCourse ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                            Build Detailed Course
-                        </button>
                     </DialogHeader>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
