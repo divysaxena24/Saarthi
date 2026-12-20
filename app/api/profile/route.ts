@@ -11,7 +11,6 @@ import {
     userExperienceTable,
     userAchievementsTable,
     roadmapsTable,
-    coursesTable,
     writingStudioDocsTable,
     resumeAnalysisTable,
     resumesTable,
