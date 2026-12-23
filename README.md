@@ -12,10 +12,6 @@
 - **Durable Cloud Archiving**: Automated PDF resume storage via AWS S3 and Neon PostgreSQL database synchronization.
 - **Multi-Format Export**: High-quality PDF export (`jspdf-autotable`) and DOCX (`docx`).
 
-### AI Mock Interview Room & Real-Time STT
-- **Speech-to-Text Transcription**: Instant voice-to-text response parsing powered by Groq Whisper.
-- **AI Recruiter Evaluation**: Dynamic interview question generation and detailed performance scorecard reports.
-
 ### Intelligent AI Agents & Career Mentorship
 - **AI Career Coach**: Interactive conversational wingman built on AWS Bedrock (Amazon Nova models) and Groq LPU engines.
 - **Custom Agent Builder**: Interactive workflow for creating specialized career personas.
