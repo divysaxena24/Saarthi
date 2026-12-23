@@ -85,7 +85,7 @@ graph LR
 
 ### Backend, AI & Data Layer
 - **Auth**: [Clerk Authentication](https://clerk.dev/)
-- **AI Inference**: AWS Bedrock Runtime (Amazon Nova Pro/Lite) & Groq LPU SDK
+- **AI Inference**: Groq LLM API Key
 - **Cloud Storage**: AWS S3 Bucket Integration
 - **Database**: Neon PostgreSQL with Drizzle ORM
 - **Background Orchestration**: [Inngest Functions](https://www.inngest.com/)
