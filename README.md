@@ -1,28 +1,39 @@
-# Saarthi - Autonomous AI Career Orchestration Platform
+# 1. Saarthi - Autonomous AI Career Orchestration Platform
 
-**Saarthi** is a state-of-the-art, AI-driven career orchestration platform designed to empower job seekers, software engineers, and professionals with neural resume architecture, AI mock interview rooms, personalized learning roadmaps, and intelligent career mentorship.
+**Saarthi** is an AI-driven career orchestration platform built with Next.js 16, React 19, TypeScript, AWS Bedrock, Groq, Clerk, and Neon PostgreSQL. It empowers job seekers, students, and software engineers with neural resume building and ATS analysis, an AI career mentorship chat, personalized learning roadmaps, an AI writing studio, and a unified career profile dashboard.
 
 ---
 
-## Core Features & Platform Capabilities
+## 2. Problem Statement
 
-### Neural Resume Architect & Intelligence
-- **Dynamic Multi-Pane Workspace**: Built with `react-resizable-panels` for fluid multi-column editing, live diagnostics, and preview.
-- **ATS Deep Breakdown**: Real-time score calculation across 4 dimensions: Resume Quality, Projects Strength, Skills Coverage, and Experience Impact.
-- **Durable Cloud Archiving**: Automated PDF resume storage via AWS S3 and Neon PostgreSQL database synchronization.
-- **Multi-Format Export**: High-quality PDF export (`jspdf-autotable`) and DOCX (`docx`).
+Job seekers and early-career engineers often struggle with fragmented career tools - separate apps for resume building, ATS keyword checking, cover letter writing, career guidance, and learning path planning. Existing tools rarely share context across a candidate's profile, lack real-time AI feedback, and do not provide durable cloud archiving of career artifacts.
 
-### Intelligent AI Agents & Career Mentorship
-- **AI Career Coach**: Interactive conversational wingman built on AWS Bedrock (Amazon Nova models) and Groq LPU engines.
-- **Custom Agent Builder**: Interactive workflow for creating specialized career personas.
-- **Multi-Tier Model Resilience**: Built-in fallback architecture seamlessly transitioning across primary models, lightweight LLMs, and Bedrock.
+**Saarthi** solves this by unifying profile management, AI-assisted resume architecture, ATS scoring, career mentorship, roadmap generation, and document writing into a single context-aware workspace backed by multi-tier LLM resilience.
 
-### Learning Roadmaps & Writing Studio
-- **Dynamic Roadmap Generator**: Custom step-by-step career navigation for targeted tech roles.
-- **AI Writing Studio**: Automated cover letter composer and professional career document archive.
+---
 
-### Design System & Aesthetics
-- **Sleek Glassmorphism**: Premium dark mode theme with HSL-tailored cyan/blue accents, dynamic blur overlays, and micro-animations.
+## 3. Key Features
+
+### Neural Resume Architect & ATS Analyzer
+- **Dynamic Multi-Pane Workspace**: Built with `react-resizable-panels` for fluid multi-column editing, live diagnostics, and instant preview.
+- **ATS Deep Breakdown**: Real-time scoring across Resume Quality, Projects Strength, Skills Coverage, and Experience Impact with actionable suggestions.
+- **Multi-Format Export & Cloud Storage**: Export resumes as PDF (`jspdf`, `jspdf-autotable`) or DOCX (`docx`), with AWS S3 and PostgreSQL persistence.
+
+### AI Career Chat & Mentorship
+- **Conversational Career Coach**: Context-aware guidance powered by AWS Bedrock (`amazon.nova-pro-v1:0`, `amazon.nova-lite-v1:0`) and Groq (`llama-3.1-8b-instant`).
+- **Shareable Chat Sessions**: Generate public read-only links for saved career conversations via `shared_chats`.
+
+### Personalized Learning Roadmaps
+- **Dynamic Roadmap Generator**: Custom step-by-step skill and milestone roadmaps tailored to target tech roles, enriched with YouTube Data API resources.
+- **Roadmap History**: Save, revisit, and manage previously generated roadmaps.
+
+### AI Writing Studio & Cover Letter Generator
+- **Multi-Document Composer**: Generate tailored cover letters, statements of purpose (SOP), motivation letters, and proposals.
+- **Document Archive**: Store and manage generated documents in PostgreSQL (`writing_studio_docs` and `cover_letters`).
+
+### Unified Saarthi Profile & AI Insights
+- **Structured Career Profile**: Track education, work experience, projects, skills, achievements, professional links, and career goals.
+- **Job Readiness Scoring**: Automated profile completion percentage, ATS score, keyword strength, project impact, and improvement plans.
 
 ---
 
