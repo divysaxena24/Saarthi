@@ -83,19 +83,20 @@ graph LR
 
 ---
 
-## Tech Stack & Infrastructure
+## 5. Tech Stack
 
-### Frontend & Core
-- **Framework**: [Next.js 16 (App Router)](https://nextjs.org/)
-- **Runtime**: React 19, TypeScript 5
-- **Styling & UI**: Tailwind CSS v4, Framer Motion, Radix UI Primitives, Lucide Icons
-
-### Backend, AI & Data Layer
-- **Auth**: [Clerk Authentication](https://clerk.dev/)
-- **AI Inference**: Groq LLM API Key
-- **Cloud Storage**: AWS S3 Bucket Integration
-- **Database**: Neon PostgreSQL with Drizzle ORM
-- **Background Orchestration**: [Inngest Functions](https://www.inngest.com/)
+| Layer | Technology | Purpose |
+| :--- | :--- | :--- |
+| **Framework & Runtime** | Next.js 16 (App Router), React 19, TypeScript 5 | Full-stack SSR/RSC web application, API routes, and Server Actions |
+| **Styling & UI** | Tailwind CSS v4, Radix UI (`shadcn/ui`), Framer Motion, Lucide React | Responsive dark-mode UI, accessible primitives, animations, and icons |
+| **Authentication** | Clerk (`@clerk/nextjs`) | User authentication, session management, and route protection via `middleware.ts` |
+| **AI Inference** | AWS Bedrock (`amazon.nova-pro-v1:0`, `amazon.nova-lite-v1:0`, `meta.llama3-8b-instruct-v1:0`), Groq SDK (`llama-3.1-8b-instant`) | Career chat, resume analysis, roadmap generation, and writing studio completions |
+| **Background Workflows** | Inngest (`inngest`, `@inngest/agent-kit`) | Event-driven background orchestration and asynchronous workflows |
+| **Database & ORM** | Neon PostgreSQL (`@neondatabase/serverless`), Drizzle ORM (`drizzle-orm`, `drizzle-kit`) | Serverless PostgreSQL persistence and type-safe schema management |
+| **Storage & External APIs** | AWS S3 (`@aws-sdk/client-s3`), Supabase (`@supabase/supabase-js`), YouTube Data API (`googleapis`) | Cloud file storage, auxiliary services, and roadmap video recommendations |
+| **Document Parsing & Export** | `pdf-parse`, `pdf-parse-fork`, `jspdf`, `jspdf-autotable`, `docx`, `file-saver` | Resume PDF text extraction and PDF/DOCX document generation |
+| **Validation & Forms** | Zod v4, React Hook Form, `@hookform/resolvers` | Environment validation (`lib/env.ts`), API input validation, and form handling |
+| **DevOps & CI/CD** | Docker, Docker Compose, GitHub Actions, AWS Amplify | Multi-stage standalone builds, local Postgres stack, CI typecheck, and deployment |
 
 ---
 
