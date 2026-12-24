@@ -281,6 +281,33 @@ Configure these variables in `.env` (refer to `.env.example` and `lib/env.ts`):
 
 ---
 
+## 10. API Documentation
+
+All API routes live under `app/api/` and are protected by Clerk (`middleware.ts`) unless explicitly marked public.
+
+| Endpoint | Methods | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `/api/health` | `GET` | Public | Returns `{ status: "ok", timestamp }` for container/load-balancer healthchecks. |
+| `/api/user` | `POST` | Protected | Syncs or creates the authenticated Clerk user record in `users`. |
+| `/api/profile` | `GET`, `POST`, `PATCH` | Protected | Fetches, creates, or updates the unified Saarthi profile, skills, projects, and goals. |
+| `/api/ai-career-chat-agent` | `POST` | Protected | Streams/generates AI career coach responses via Bedrock/Groq. |
+| `/api/ai-career-chat-agent/history` | `GET`, `POST`, `DELETE` | Protected | Lists, saves, or deletes chat conversation history (`chat_history`). |
+| `/api/ai-career-chat-agent/share` | `GET`, `POST` | Protected | Creates or retrieves a shareable chat link (`shared_chats`). |
+| `/api/ai-career-chat-agent/public-chat` | `GET` | Public | Fetches read-only shared chat messages for `/share/[chatId]`. |
+| `/api/resume-builder` | `GET`, `POST`, `DELETE` | Protected | Retrieves, saves/updates, or deletes structured resumes (`resumes`). |
+| `/api/resume-analyzer` | `POST` | Protected | Parses uploaded resume PDFs and runs AI ATS/skill analysis. |
+| `/api/resume-analyzer/history` | `GET`, `DELETE` | Protected | Lists or deletes saved resume analyses (`resume_analysis`). |
+| `/api/roadmap` | `POST` | Protected | Generates a personalized learning roadmap with milestone & video resources. |
+| `/api/roadmap/history` | `GET`, `DELETE` | Protected | Lists or deletes saved roadmaps (`roadmaps`). |
+| `/api/writing-studio` | `POST` | Protected | Generates cover letters, SOPs, motivation letters, and proposals. |
+| `/api/writing-studio/history` | `GET`, `DELETE` | Protected | Lists or deletes writing studio documents (`writing_studio_docs`). |
+| `/api/cover-letter` | `POST` | Protected | Generates a tailored cover letter from job description and user details. |
+| `/api/cover-letter/history` | `GET`, `DELETE` | Protected | Lists or deletes saved cover letters (`cover_letters`). |
+| `/api/assistant/extract` | `POST` | Protected | Extracts structured career data from user input/context. |
+| `/api/inngest` | `GET`, `POST`, `PUT` | Webhook | Serves Inngest background workflow functions. |
+
+---
+
 ## CI/CD Pipeline
 
 Continuous Integration is managed via GitHub Actions ([.github/workflows/docker.yml](file:///d:/DIVY/webDev/Projects/Saarthi/.github/workflows/docker.yml)):
