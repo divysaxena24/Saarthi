@@ -308,6 +308,35 @@ All API routes live under `app/api/` and are protected by Clerk (`middleware.ts`
 
 ---
 
+## 11. Database Schema
+
+The PostgreSQL schema is defined in `lib/db/schema.ts` using Drizzle ORM (`drizzle-orm/pg-core`) and consists of 16 tables:
+
+### Core & Feature Tables
+- **`users`**: Stores registered users (`id`, `name`, `email` unique).
+- **`chat_history`**: Stores AI career chat messages (`id`, `chatId`, `chatTitle`, `userEmail`, `role`, `content`, `createdAt`).
+- **`shared_chats`**: Tracks publicly shared chat IDs (`id`, `chatId` unique, `createdAt`).
+- **`resumes`**: Stores built resumes (`id`, `userEmail`, `resumeName`, `resumeData`, `createdAt`, `updatedAt`).
+- **`resume_analysis`**: Stores uploaded resume text, optional job description, and JSON ATS analysis (`id`, `userEmail`, `resumeText`, `jobDescription`, `analysisData`, `resumeName`, `createdAt`).
+- **`roadmaps`**: Stores generated learning roadmaps (`id`, `userEmail`, `targetField`, `roadmapData`, `createdAt`).
+- **`cover_letters`**: Stores generated cover letters (`id`, `userEmail`, `jobDescription`, `userDetails`, `coverLetter`, `createdAt`).
+- **`writing_studio_docs`**: Stores Writing Studio outputs (`id`, `userEmail`, `docType`, `context`, `userDetails`, `generatedContent`, `createdAt`).
+
+### Saarthi Profile & Relations
+`user_profiles` (`userEmail` unique) acts as the central profile hub with Drizzle `relations`:
+- **One-to-Many**:
+  - `professional_links` (`platform`, `url`)
+  - `user_skills` (`category`, `skillName`)
+  - `user_projects` (`title`, `techStack`, `description`, `links`)
+  - `user_education` (`institution`, `degree`, `fieldOfStudy`, `cgpa`, `startDate`, `endDate`, `description`)
+  - `user_experience` (`company`, `role`, `location`, `startDate`, `endDate`, `description`)
+  - `user_achievements` (`title`, `description`)
+- **One-to-One**:
+  - `career_goals` (`targetRole`, `preferredDomain`, `targetCompanies`)
+  - `profile_insights` (`jobReadinessScore`, `breakdown`, `atsScore`, `keywordStrength`, `projectImpact`, `suggestions`, `sectionAnalysis`, `improvementPlan`, `updatedAt`)
+
+---
+
 ## CI/CD Pipeline
 
 Continuous Integration is managed via GitHub Actions ([.github/workflows/docker.yml](file:///d:/DIVY/webDev/Projects/Saarthi/.github/workflows/docker.yml)):
