@@ -337,12 +337,43 @@ The PostgreSQL schema is defined in `lib/db/schema.ts` using Drizzle ORM (`drizz
 
 ---
 
-## CI/CD Pipeline
+## 12. Testing
 
-Continuous Integration is managed via GitHub Actions ([.github/workflows/docker.yml](file:///d:/DIVY/webDev/Projects/Saarthi/.github/workflows/docker.yml)):
-- **TypeScript Check**: `npx tsc --noEmit`
-- **Next.js Production Build**: `npm run build`
-- **Docker Image Build Verification**: `docker build` using GitHub Actions GHA cache.
+The repository currently validates code quality and build integrity through TypeScript typechecking, ESLint, and production/Docker builds (a dedicated unit/E2E test runner is not yet configured in `package.json`):
+
+```bash
+# TypeScript typecheck (also run in GitHub Actions CI)
+npx tsc --noEmit
+
+# ESLint check
+npm run lint
+
+# Production Next.js build verification
+npm run build
+```
+
+You can also verify the running server healthcheck:
+```bash
+curl http://localhost:3000/api/health
+```
+
+---
+
+## 13. Deployment
+
+- **Live Link**: Not publicly listed in this repository; configure your production URL after deploying to AWS Amplify or your container host.
+- **AWS Amplify**: Configured via `amplify.yml`, which injects environment variables into `.env.production` and builds `.next` artifacts.
+- **Docker / Container Hosting**: Use the multi-stage `Dockerfile` (`output: "standalone"` on port `3000`).
+- **GitHub Actions CI**: `.github/workflows/docker.yml` runs `npx tsc --noEmit` and verifies the Docker image build (`saarthi:latest`) on pushes and PRs to `main`, `master`, and `develop`.
+
+---
+
+## 14. Future Improvements
+
+- **Automated Test Suite**: Add Vitest/Jest unit tests for AI utilities and API routes, plus Playwright end-to-end tests for core user flows.
+- **Distributed Rate Limiting**: Replace the in-memory sliding-window limiter (`lib/rate-limit.ts`) with Redis/Upstash for multi-instance production deployments.
+- **Real-Time Mock Interview Room**: Expand AI career mentorship with live voice/STT interview simulations and automated scorecard feedback.
+- **Expanded Inngest Workflows**: Offload heavy resume parsing, S3 archiving, and profile insight recalculations to background Inngest jobs.
 
 ---
 
