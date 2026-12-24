@@ -181,6 +181,23 @@ Saarthi/
 
 ---
 
+## 7. Project Structure (Folder Explanation)
+
+- **`app/`**: Next.js 16 App Router directory containing pages, layouts, Server Actions (`app/actions/`), and backend API Route Handlers (`app/api/`).
+  - **`app/(auth)/`**: Clerk-hosted authentication catch-all pages (`/sign-in`, `/sign-up`).
+  - **`app/(routes)/`**: Route group for shared tools overview, neural history archive, and public shared chat links (`/share/[chatId]`).
+  - **`app/ai-tools/`**: Dedicated interactive workspaces for `ai-chat`, `cover-letter`, `resume-analyzer`, `resume-builder`, `roadmap`, and `writing-studio`.
+  - **`app/dashboard/`**: Authenticated user dashboard, profile management (`/dashboard/profile`), and Clerk account settings.
+- **`components/`**: Modular React components organized by domain (`chat/`, `layout/`, `resume/`, `saarthi-profile/`, `auth/`) plus `ui/` for `shadcn/ui` primitives.
+- **`lib/`**: Core server and shared utilities, split into `ai/` (LLM clients and model registry), `db/` (Drizzle schema, profile/history queries, Supabase client), `env.ts`, `rate-limit.ts`, and `utils.ts`.
+- **`inngest/`**: Event-driven workflow client and background function definitions.
+- **`configs/`**: Static JSON configuration files such as `models.json`.
+- **`hooks/`**: Custom React hooks (`use-mobile.ts`).
+- **`types/`**: Shared TypeScript interfaces and ambient `.d.ts` declarations (`lucide.d.ts`, `pdf-parse-fork.d.ts`).
+- **`public/`**: Static assets served directly by Next.js.
+
+---
+
 ## Docker Support & Local Development
 
 Saarthi includes a production-grade multi-stage `Dockerfile` (Node.js 22 Alpine, standalone server output, non-root user) and a local `docker-compose.yml` environment.
