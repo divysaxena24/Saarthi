@@ -253,6 +253,34 @@ Saarthi includes a multi-stage `Dockerfile` (Node.js 22 Alpine, standalone outpu
 
 ---
 
+## 9. Environment Variables
+
+Configure these variables in `.env` (refer to `.env.example` and `lib/env.ts`):
+
+| Variable | Required | Description |
+| :--- | :--- | :--- |
+| `NEXT_PUBLIC_NEON_DB_CONNECTION_STRING` | Yes | PostgreSQL connection string for Neon / Postgres (validated in `lib/env.ts`). |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Yes | Clerk frontend publishable key. |
+| `CLERK_SECRET_KEY` | Yes | Clerk backend secret key. |
+| `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | Yes | Sign-in route path (`/sign-in`). |
+| `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | Yes | Sign-up route path (`/sign-up`). |
+| `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` | Yes | Post-sign-in fallback redirect (`/`). |
+| `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | Yes | Post-sign-up fallback redirect (`/`). |
+| `GROQ_API_KEY` | Yes | Groq API key for fast LLM inference (validated in `lib/env.ts`). |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL (validated in `lib/env.ts`). |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase service role key (validated in `lib/env.ts`). |
+| `MY_AWS_REGION` | Yes | AWS region for Bedrock and S3 (e.g. `us-east-1`). |
+| `MY_AWS_ACCESS_KEY_ID` | Yes | AWS IAM access key ID for Bedrock & S3. |
+| `MY_AWS_SECRET_ACCESS_KEY` | Yes | AWS IAM secret access key for Bedrock & S3. |
+| `MY_AWS_S3_BUCKET_NAME` | Yes | S3 bucket name for resume/document archiving. |
+| `YOUTUBE_API_KEY` | Recommended | YouTube Data API v3 key for roadmap video recommendations. |
+| `INNGEST_SIGNING_KEY` | Recommended | Inngest signing key (`local.dev` for local development). |
+| `INNGEST_SERVER_HOST` | Recommended | Inngest dev server host (`http://127.0.0.1:8288`). |
+| `BROWSERBASE_API_KEY` | Optional | Browserbase API key for cloud Playwright automation. |
+| `BROWSERBASE_PROJECT_ID` | Optional | Browserbase project ID. |
+
+---
+
 ## CI/CD Pipeline
 
 Continuous Integration is managed via GitHub Actions ([.github/workflows/docker.yml](file:///d:/DIVY/webDev/Projects/Saarthi/.github/workflows/docker.yml)):
