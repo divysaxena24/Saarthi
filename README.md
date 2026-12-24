@@ -198,37 +198,15 @@ Saarthi/
 
 ---
 
-## Docker Support & Local Development
-
-Saarthi includes a production-grade multi-stage `Dockerfile` (Node.js 22 Alpine, standalone server output, non-root user) and a local `docker-compose.yml` environment.
-
-### 1. Build Production Docker Image
-```bash
-docker build -t saarthi .
-```
-
-### 2. Run Container Locally
-```bash
-docker run --env-file .env -p 3000:3000 saarthi
-```
-- **Application**: [http://localhost:3000](http://localhost:3000)
-- **Healthcheck**: [http://localhost:3000/api/health](http://localhost:3000/api/health)
-
-### 3. Run Development Stack (App + PostgreSQL)
-```bash
-docker compose up --build
-```
-
----
-
-## Getting Started
+## 8. Installation & Setup
 
 ### Prerequisites
-- Node.js 20+
-- Git & Docker (optional)
-- API Keys for Clerk, Neon Postgres, Groq, AWS Bedrock/S3, and Inngest
+- **Node.js**: v20+ (Node.js 22 Alpine is used in Docker and CI)
+- **Package Manager**: `npm`
+- **Database**: Neon PostgreSQL (or local PostgreSQL 16 via Docker Compose)
+- **Accounts & Keys**: Clerk, Groq, AWS (Bedrock & S3), YouTube Data API, and Inngest
 
-### Installation
+### Local Development Setup
 
 1. **Clone the repository**
    ```bash
@@ -241,16 +219,37 @@ docker compose up --build
    npm install
    ```
 
-3. **Configure Environment Variables**
-   Copy `.env.example` to `.env` and fill in your credentials:
+3. **Configure environment variables**
    ```bash
    cp .env.example .env
    ```
+   Populate `.env` with your credentials (see [Environment Variables](#9-environment-variables)).
 
-4. **Run Development Server**
+4. **Push database schema with Drizzle Kit**
+   ```bash
+   npx drizzle-kit push
+   ```
+
+5. **Run the development server**
    ```bash
    npm run dev
    ```
+   Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Docker & Docker Compose Setup
+
+Saarthi includes a multi-stage `Dockerfile` (Node.js 22 Alpine, standalone output, non-root `nextjs` user) and `docker-compose.yml` (app + `postgres:16-alpine`).
+
+- **Build and run the production image**
+  ```bash
+  docker build -t saarthi .
+  docker run --env-file .env -p 3000:3000 saarthi
+  ```
+- **Run full stack with local PostgreSQL**
+  ```bash
+  docker compose up --build
+  ```
+- **Healthcheck endpoint**: `GET http://localhost:3000/api/health`
 
 ---
 
