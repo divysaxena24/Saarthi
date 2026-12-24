@@ -1,4 +1,4 @@
-# Saarthi — Autonomous AI Career Orchestration Platform
+# Saarthi - Autonomous AI Career Orchestration Platform
 
 **Saarthi** is a state-of-the-art, AI-driven career orchestration platform designed to empower job seekers, software engineers, and professionals with neural resume architecture, AI mock interview rooms, personalized learning roadmaps, and intelligent career mentorship.
 
