@@ -158,6 +158,27 @@ Saarthi/
 └── README.md                       # Project documentation
 ```
 
+### What Each Key File Contains
+
+| File | Responsibility & Contents |
+| :--- | :--- |
+| `package.json` | Project metadata, scripts (`dev`, `build`, `start`, `lint`), and runtime/dev dependencies. |
+| `next.config.ts` | Enables `output: "standalone"` for Docker and configures `serverExternalPackages: ["pdf-parse"]`. |
+| `middleware.ts` | Configures `clerkMiddleware` to protect private routes while whitelisting `/`, `/privacy`, `/terms`, `/api/health`, `/api/ai-career-chat-agent/public-chat`, `/sign-in`, and `/sign-up`. |
+| `drizzle.config.ts` | Points `drizzle-kit` to `./lib/db/schema.ts` and `NEXT_PUBLIC_NEON_DB_CONNECTION_STRING` for PostgreSQL migrations. |
+| `lib/db/schema.ts` | Defines all 16 Drizzle ORM PostgreSQL tables (`users`, `resumes`, `user_profiles`, etc.) and relational mappings. |
+| `lib/db/db.tsx` | Initializes the Neon serverless SQL client and Drizzle ORM instance. |
+| `lib/ai/models.ts` | Centralizes model IDs (`amazon.nova-pro-v1:0`, `amazon.nova-lite-v1:0`, `meta.llama3-8b-instruct-v1:0`, `llama-3.1-8b-instant`). |
+| `lib/ai/groq.ts` | Instantiates AWS Bedrock Runtime (`BedrockRuntimeClient`) and lazy-loaded Groq SDK (`groq`) with `generateGroqCompletion()`. |
+| `lib/env.ts` | Validates required server environment variables at startup using Zod (`serverEnvSchema`). |
+| `lib/rate-limit.ts` | Implements sliding-window in-memory rate limiting (`AI_RATE_LIMIT`, `READ_RATE_LIMIT`, `DEFAULT_CONFIG`). |
+| `inngest/client.ts` & `inngest/functions.ts` | Configures the Inngest client and registers background event functions. |
+| `Dockerfile` | Multi-stage Alpine build (`deps`, `builder`, `runner`) producing a non-root standalone Next.js server on port 3000. |
+| `docker-compose.yml` | Orchestrates the `saarthi` app container alongside a `postgres:16-alpine` service with healthchecks. |
+| `amplify.yml` | AWS Amplify CI/CD build spec that writes runtime environment variables into `.env.production` before `npm run build`. |
+| `.github/workflows/docker.yml` | GitHub Actions workflow running `npm ci`, `npx tsc --noEmit`, and Docker Buildx verification on push/PR. |
+| `.env.example` | Safe template listing all required and optional environment variables without secrets. |
+
 ---
 
 ## Docker Support & Local Development
