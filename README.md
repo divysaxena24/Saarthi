@@ -100,6 +100,66 @@ graph LR
 
 ---
 
+## 6. Ideal GitHub Repository Structure
+
+```text
+Saarthi/
+├── .github/
+│   └── workflows/
+│       └── docker.yml              # CI workflow: typecheck & Docker image build
+├── app/
+│   ├── (auth)/                     # Clerk sign-in & sign-up catch-all routes
+│   ├── (routes)/                   # Shared authenticated routes (ai-tools, history, share)
+│   ├── _components/                # App-level header & shared shell components
+│   ├── actions/                    # Next.js Server Actions (chat, history, profile, roadmap, writing)
+│   ├── ai-tools/                   # Feature pages (ai-chat, cover-letter, resume-analyzer, resume-builder, roadmap, writing-studio)
+│   ├── api/                        # Route Handlers (REST endpoints, healthcheck, Inngest webhook)
+│   ├── dashboard/                  # Main dashboard & unified Saarthi profile pages
+│   ├── privacy/ & terms/           # Legal pages
+│   ├── globals.css                 # Tailwind v4 global styles & theme tokens
+│   ├── layout.tsx                  # Root layout with Clerk & theme providers
+│   ├── page.tsx                    # Public landing page
+│   ├── provider.tsx                # Client context providers
+│   ├── robots.ts & sitemap.ts      # SEO metadata routes
+├── components/
+│   ├── auth/                       # Session tracking components
+│   ├── chat/                       # Career chat UI & history sidebar
+│   ├── layout/                     # DashboardLayout, Sidebar, Footer, LandingPage
+│   ├── resume/                     # ResumePreview & ResumeTemplates
+│   ├── saarthi-profile/            # Profile sections (AIInsights, CareerGoals, Onboarding, etc.)
+│   └── ui/                         # Reusable shadcn/ui Radix primitives
+├── configs/
+│   └── models.json                 # Model configuration metadata
+├── hooks/
+│   └── use-mobile.ts               # Responsive viewport hook
+├── inngest/
+│   ├── client.ts                   # Inngest client instance
+│   └── functions.ts                # Background workflow definitions
+├── lib/
+│   ├── ai/                         # Bedrock/Groq clients, model constants, assistant utilities
+│   ├── db/                         # Drizzle DB connection, schema.ts, query helpers, Supabase client
+│   ├── env.ts                      # Zod-validated environment configuration
+│   ├── rate-limit.ts               # Sliding-window in-memory API rate limiter
+│   └── utils.ts                    # Shared className & formatting helpers
+├── public/                         # Static SVG/PNG logos and assets
+├── types/                          # Global TypeScript types & module declarations
+├── .dockerignore                   # Docker build exclusions
+├── .env.example                    # Safe environment variable template
+├── .gitignore                      # Git ignore rules
+├── amplify.yml                     # AWS Amplify build specification
+├── components.json                 # shadcn/ui configuration
+├── docker-compose.yml              # Local app + PostgreSQL 16 development stack
+├── Dockerfile                      # Multi-stage Node 22 standalone production image
+├── drizzle.config.ts               # Drizzle Kit migration configuration
+├── middleware.ts                   # Clerk authentication & public route matcher
+├── next.config.ts                  # Next.js standalone output & external packages config
+├── package.json                    # Dependencies & npm scripts
+├── tsconfig.json                   # TypeScript compiler configuration
+└── README.md                       # Project documentation
+```
+
+---
+
 ## Docker Support & Local Development
 
 Saarthi includes a production-grade multi-stage `Dockerfile` (Node.js 22 Alpine, standalone server output, non-root user) and a local `docker-compose.yml` environment.
