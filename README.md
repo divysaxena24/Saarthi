@@ -19,8 +19,9 @@ Job seekers and early-career engineers often struggle with fragmented career too
 - **ATS Deep Breakdown**: Real-time scoring across Resume Quality, Projects Strength, Skills Coverage, and Experience Impact with actionable suggestions.
 - **Multi-Format Export & Cloud Storage**: Export resumes as PDF (`jspdf`, `jspdf-autotable`) or DOCX (`docx`), with AWS S3 and PostgreSQL persistence.
 
-### AI Career Chat & Mentorship
+### AI Career Chat & Mentorship (Hybrid RAG)
 - **Conversational Career Coach**: Context-aware guidance powered by AWS Bedrock (`amazon.nova-pro-v1:0`, `amazon.nova-lite-v1:0`) and Groq (`llama-3.1-8b-instant`).
+- **Continuous RAG Knowledge Sync**: Incrementally indexes the user's profile, analyzed/built resumes, and past chat history into `user_knowledge_chunks` using SHA-256 content hashing and hybrid retrieval (AWS Bedrock Titan Embed v2 `amazon.titan-embed-text-v2:0` + lexical fallback).
 - **Shareable Chat Sessions**: Generate public read-only links for saved career conversations via `shared_chats`.
 
 ### Personalized Learning Roadmaps
@@ -90,7 +91,7 @@ graph LR
 | **Framework & Runtime** | Next.js 16 (App Router), React 19, TypeScript 5 | Full-stack SSR/RSC web application, API routes, and Server Actions |
 | **Styling & UI** | Tailwind CSS v4, Radix UI (`shadcn/ui`), Framer Motion, Lucide React | Responsive dark-mode UI, accessible primitives, animations, and icons |
 | **Authentication** | Clerk (`@clerk/nextjs`) | User authentication, session management, and route protection via `middleware.ts` |
-| **AI Inference** | AWS Bedrock (`amazon.nova-pro-v1:0`, `amazon.nova-lite-v1:0`, `meta.llama3-8b-instruct-v1:0`), Groq SDK (`llama-3.1-8b-instant`) | Career chat, resume analysis, roadmap generation, and writing studio completions |
+| **AI Inference** | AWS Bedrock (`amazon.nova-pro-v1:0`, `amazon.nova-lite-v1:0`, `meta.llama3-8b-instruct-v1:0`, `amazon.titan-embed-text-v2:0`), Groq SDK (`llama-3.1-8b-instant`) | Career chat, RAG embeddings, resume analysis, roadmap generation, and writing studio completions |
 | **Background Workflows** | Inngest (`inngest`, `@inngest/agent-kit`) | Event-driven background orchestration and asynchronous workflows |
 | **Database & ORM** | Neon PostgreSQL (`@neondatabase/serverless`), Drizzle ORM (`drizzle-orm`, `drizzle-kit`) | Serverless PostgreSQL persistence and type-safe schema management |
 | **Storage & External APIs** | AWS S3 (`@aws-sdk/client-s3`), Supabase (`@supabase/supabase-js`), YouTube Data API (`googleapis`) | Cloud file storage, auxiliary services, and roadmap video recommendations |
@@ -136,7 +137,7 @@ Saarthi/
 │   ├── client.ts                   # Inngest client instance
 │   └── functions.ts                # Background workflow definitions
 ├── lib/
-│   ├── ai/                         # Bedrock/Groq clients, model constants, assistant utilities
+│   ├── ai/                         # Bedrock/Groq clients, model constants, RAG pipeline, assistant utilities
 │   ├── db/                         # Drizzle DB connection, schema.ts, query helpers, Supabase client
 │   ├── env.ts                      # Zod-validated environment configuration
 │   ├── rate-limit.ts               # Sliding-window in-memory API rate limiter
@@ -166,10 +167,11 @@ Saarthi/
 | `next.config.ts` | Enables `output: "standalone"` for Docker and configures `serverExternalPackages: ["pdf-parse"]`. |
 | `middleware.ts` | Configures `clerkMiddleware` to protect private routes while whitelisting `/`, `/privacy`, `/terms`, `/api/health`, `/api/ai-career-chat-agent/public-chat`, `/sign-in`, and `/sign-up`. |
 | `drizzle.config.ts` | Points `drizzle-kit` to `./lib/db/schema.ts` and `NEXT_PUBLIC_NEON_DB_CONNECTION_STRING` for PostgreSQL migrations. |
-| `lib/db/schema.ts` | Defines all 16 Drizzle ORM PostgreSQL tables (`users`, `resumes`, `user_profiles`, etc.) and relational mappings. |
+| `lib/db/schema.ts` | Defines all 17 Drizzle ORM PostgreSQL tables (`users`, `resumes`, `user_profiles`, `user_knowledge_chunks`, etc.) and relational mappings. |
 | `lib/db/db.tsx` | Initializes the Neon serverless SQL client and Drizzle ORM instance. |
 | `lib/ai/models.ts` | Centralizes model IDs (`amazon.nova-pro-v1:0`, `amazon.nova-lite-v1:0`, `meta.llama3-8b-instruct-v1:0`, `llama-3.1-8b-instant`). |
 | `lib/ai/groq.ts` | Instantiates AWS Bedrock Runtime (`BedrockRuntimeClient`) and lazy-loaded Groq SDK (`groq`) with `generateGroqCompletion()`. |
+| `lib/ai/rag.ts` | Implements chunking, AWS Bedrock Titan v2 embeddings (with lexical fallback), incremental `syncUserKnowledgeBase()`, and `retrieveRagContext()`. |
 | `lib/env.ts` | Validates required server environment variables at startup using Zod (`serverEnvSchema`). |
 | `lib/rate-limit.ts` | Implements sliding-window in-memory rate limiting (`AI_RATE_LIMIT`, `READ_RATE_LIMIT`, `DEFAULT_CONFIG`). |
 | `inngest/client.ts` & `inngest/functions.ts` | Configures the Inngest client and registers background event functions. |
@@ -289,13 +291,13 @@ All API routes live under `app/api/` and are protected by Clerk (`middleware.ts`
 | :--- | :--- | :--- | :--- |
 | `/api/health` | `GET` | Public | Returns `{ status: "ok", timestamp }` for container/load-balancer healthchecks. |
 | `/api/user` | `POST` | Protected | Syncs or creates the authenticated Clerk user record in `users`. |
-| `/api/profile` | `GET`, `POST`, `PATCH` | Protected | Fetches, creates, or updates the unified Saarthi profile, skills, projects, and goals. |
-| `/api/ai-career-chat-agent` | `POST` | Protected | Streams/generates AI career coach responses via Bedrock/Groq. |
-| `/api/ai-career-chat-agent/history` | `GET`, `POST`, `DELETE` | Protected | Lists, saves, or deletes chat conversation history (`chat_history`). |
+| `/api/profile` | `GET`, `POST`, `PATCH` | Protected | Fetches, creates, or updates the unified Saarthi profile, skills, projects, and goals, and syncs the RAG knowledge base. |
+| `/api/ai-career-chat-agent` | `POST` | Protected | Retrieves always-on profile + RAG context (profile, resumes, past chats) and generates AI career coach responses via Bedrock/Groq. |
+| `/api/ai-career-chat-agent/history` | `GET`, `POST`, `DELETE` | Protected | Lists, saves, or deletes chat conversation history (`chat_history`) and syncs new messages to the RAG index. |
 | `/api/ai-career-chat-agent/share` | `GET`, `POST` | Protected | Creates or retrieves a shareable chat link (`shared_chats`). |
 | `/api/ai-career-chat-agent/public-chat` | `GET` | Public | Fetches read-only shared chat messages for `/share/[chatId]`. |
 | `/api/resume-builder` | `GET`, `POST`, `DELETE` | Protected | Retrieves, saves/updates, or deletes structured resumes (`resumes`). |
-| `/api/resume-analyzer` | `POST` | Protected | Parses uploaded resume PDFs and runs AI ATS/skill analysis. |
+| `/api/resume-analyzer` | `POST` | Protected | Parses uploaded resume PDFs, runs AI ATS/skill analysis, and updates the RAG knowledge base. |
 | `/api/resume-analyzer/history` | `GET`, `DELETE` | Protected | Lists or deletes saved resume analyses (`resume_analysis`). |
 | `/api/roadmap` | `POST` | Protected | Generates a personalized learning roadmap with milestone & video resources. |
 | `/api/roadmap/history` | `GET`, `DELETE` | Protected | Lists or deletes saved roadmaps (`roadmaps`). |
@@ -310,12 +312,13 @@ All API routes live under `app/api/` and are protected by Clerk (`middleware.ts`
 
 ## 11. Database Schema
 
-The PostgreSQL schema is defined in `lib/db/schema.ts` using Drizzle ORM (`drizzle-orm/pg-core`) and consists of 16 tables:
+The PostgreSQL schema is defined in `lib/db/schema.ts` using Drizzle ORM (`drizzle-orm/pg-core`) and consists of 17 tables:
 
 ### Core & Feature Tables
 - **`users`**: Stores registered users (`id`, `name`, `email` unique).
 - **`chat_history`**: Stores AI career chat messages (`id`, `chatId`, `chatTitle`, `userEmail`, `role`, `content`, `createdAt`).
 - **`shared_chats`**: Tracks publicly shared chat IDs (`id`, `chatId` unique, `createdAt`).
+- **`user_knowledge_chunks`**: Stores RAG chunks and embeddings (`id`, `userEmail`, `sourceType`, `sourceId`, `chunkIndex`, `content`, `embedding`, `contentHash`, `createdAt`, `updatedAt`).
 - **`resumes`**: Stores built resumes (`id`, `userEmail`, `resumeName`, `resumeData`, `createdAt`, `updatedAt`).
 - **`resume_analysis`**: Stores uploaded resume text, optional job description, and JSON ATS analysis (`id`, `userEmail`, `resumeText`, `jobDescription`, `analysisData`, `resumeName`, `createdAt`).
 - **`roadmaps`**: Stores generated learning roadmaps (`id`, `userEmail`, `targetField`, `roadmapData`, `createdAt`).
