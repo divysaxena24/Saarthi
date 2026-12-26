@@ -5,6 +5,7 @@ import { chatHistoryTable } from "@/lib/db/schema";
 import { eq, desc, sql, and } from "drizzle-orm";
 import { currentUser } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
+import { syncUserKnowledgeBase } from "@/lib/ai/rag";
 
 export async function getChatSessionsAction() {
     try {
@@ -70,6 +71,11 @@ export async function saveChatMessageAction(role: 'user' | 'assistant', content:
                 content,
             })
             .returning();
+
+        // Keep RAG knowledge base updated with new chat history
+        syncUserKnowledgeBase(email).catch((err) =>
+            console.warn("Background RAG sync error:", err instanceof Error ? err.message : err)
+        );
 
         return { success: true, data: savedMessage };
     } catch (error: unknown) {
