@@ -3,6 +3,7 @@ import { eq, desc, sql, and } from "drizzle-orm";
 import { db } from "@/lib/db/db";
 import { chatHistoryTable } from "@/lib/db/schema";
 import { currentUser } from "@clerk/nextjs/server";
+import { syncUserKnowledgeBase } from "@/lib/ai/rag";
 
 export async function GET(req: NextRequest) {
     try {
@@ -72,6 +73,11 @@ export async function POST(req: NextRequest) {
                 content,
             })
             .returning();
+
+        // Keep RAG knowledge base updated with new chat history
+        syncUserKnowledgeBase(email).catch((err) =>
+            console.warn("Background RAG sync error:", err instanceof Error ? err.message : err)
+        );
 
         return NextResponse.json(savedMessage);
     } catch (error: any) {
