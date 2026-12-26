@@ -8,6 +8,7 @@ import { currentUser } from "@clerk/nextjs/server";
 import { resumeAnalysisTable } from "@/lib/db/schema";
 import { desc, eq } from "drizzle-orm";
 import { checkRateLimit, getRequestIP, AI_RATE_LIMIT } from "@/lib/rate-limit";
+import { retrieveRagContext } from "@/lib/ai/rag";
 
 export async function POST(req: NextRequest) {
     try {
@@ -31,23 +32,34 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Input or file is required" }, { status: 400 });
         }
 
-        // Fetch User's Latest Analyzed Resume
-        let resumeContext = "";
+        // Retrieve always-on Profile + RAG Context (Profile, Input Resume, Past Chat History)
+        let ragContextText = "";
         if (userEmail) {
-            const [latestResume] = await db.select()
-                .from(resumeAnalysisTable)
-                .where(eq(resumeAnalysisTable.userEmail, userEmail))
-                .orderBy(desc(resumeAnalysisTable.createdAt))
-                .limit(1);
+            try {
+                const rag = await retrieveRagContext(
+                    userEmail,
+                    userInput || "career mentorship resume profile"
+                );
+                ragContextText = rag.formattedContext;
+            } catch (ragError) {
+                console.warn(
+                    "RAG retrieval fallback to latest resume:",
+                    ragError instanceof Error ? ragError.message : String(ragError)
+                );
+                const [latestResume] = await db.select()
+                    .from(resumeAnalysisTable)
+                    .where(eq(resumeAnalysisTable.userEmail, userEmail))
+                    .orderBy(desc(resumeAnalysisTable.createdAt))
+                    .limit(1);
 
-            if (latestResume?.resumeText) {
-                resumeContext = `
+                if (latestResume?.resumeText) {
+                    ragContextText = `
 --- [USER'S PROFILE RESUME CONTEXT] ---
-The following is extracted from the user's latest analyzed resume. Use this to personalize your advice and mentorship.
 RESUME CONTENT:
 ${latestResume.resumeText}
 ---------------------------------------
 `;
+                }
             }
         }
 
@@ -65,7 +77,7 @@ ${latestResume.resumeText}
         - Provide feedback only after the user responds.
         - Feedback must be: "Strength: [X], Weakness: [Y], Advice: [Z]".
 
-        ${resumeContext ? "CONTEXT: Use the provided resume data to ask EXPERIENCE-SPECIFIC questions. Do not ask entry-level questions to a senior candidate." : "If resume context is missing, provide broad but practical advice."}
+        ${ragContextText ? `CONTEXT: Use the user's profile, resume, and past chat context below to personalize every response and ask EXPERIENCE-SPECIFIC questions. Do not ask entry-level questions to a senior candidate.\n\n${ragContextText}` : "If profile and resume context are missing, provide broad but practical advice."}
         `;
 
         let activeModel = MODELS.FAST_REASONING;
