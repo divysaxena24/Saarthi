@@ -7,6 +7,7 @@ import { db } from "@/lib/db/db";
 import { resumeAnalysisTable } from "@/lib/db/schema";
 import { currentUser } from "@clerk/nextjs/server";
 import { checkRateLimit, getRequestIP, AI_RATE_LIMIT } from "@/lib/rate-limit";
+import { syncUserKnowledgeBase } from "@/lib/ai/rag";
 
 // Forced Refresh: 2026-02-09T06:05:00Z
 export async function POST(req: NextRequest) {
@@ -148,6 +149,10 @@ ${resumeText}
         jobDescription: displayTitle,
         analysisData: JSON.stringify(aiOutput)
       });
+
+      syncUserKnowledgeBase(userEmail).catch((err) =>
+        console.warn("Background RAG sync error:", err instanceof Error ? err.message : err)
+      );
     }
 
     return NextResponse.json(aiOutput);
