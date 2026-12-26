@@ -160,6 +160,20 @@ export const userAchievementsTable = pgTable("user_achievements", {
     description: text(),
 });
 
+// RAG Knowledge Base Chunks (Profile, Resumes, Past Chat History)
+export const userKnowledgeChunksTable = pgTable("user_knowledge_chunks", {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    userEmail: varchar({ length: 255 }).notNull(),
+    sourceType: varchar({ length: 50 }).notNull(), // 'profile' | 'resume_analysis' | 'resume_built' | 'chat_history'
+    sourceId: varchar({ length: 255 }).notNull(),
+    chunkIndex: integer().default(0).notNull(),
+    content: text().notNull(),
+    embedding: text(), // JSON-serialized embedding vector (Bedrock Titan or null for lexical fallback)
+    contentHash: varchar({ length: 64 }).notNull(),
+    createdAt: timestamp().defaultNow().notNull(),
+    updatedAt: timestamp().defaultNow().notNull(),
+});
+
 // Relations
 export const userProfilesRelations = relations(userProfilesTable, ({ many, one }) => ({
     links: many(professionalLinksTable),
