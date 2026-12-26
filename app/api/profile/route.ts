@@ -24,6 +24,7 @@ import { MODELS } from "@/lib/ai/models";
 import pdf from "pdf-parse-fork";
 import { ProfileWithRelations } from "@/types";
 import { getFullUserProfile } from "@/lib/db/profile";
+import { syncUserKnowledgeBase } from "@/lib/ai/rag";
 
 export async function GET(req: NextRequest) {
     try {
@@ -384,6 +385,10 @@ export async function POST(req: NextRequest) {
             updatedAt: new Date()
         };
 
+        syncUserKnowledgeBase(userEmail).catch((err) =>
+            console.warn("Background RAG sync error:", err instanceof Error ? err.message : err)
+        );
+
         return NextResponse.json({ success: true, data: finalProfile });
 
     } catch (error: unknown) {
@@ -491,6 +496,10 @@ export async function PATCH(req: NextRequest) {
                     .where(eq(userProfilesTable.userEmail, userEmail));
                 break;
         }
+
+        syncUserKnowledgeBase(userEmail).catch((err) =>
+            console.warn("Background RAG sync error:", err instanceof Error ? err.message : err)
+        );
 
         return NextResponse.json({ success: true });
     } catch (error: unknown) {
