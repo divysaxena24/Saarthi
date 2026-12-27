@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { useSearchParams } from "next/navigation"
 import { Plus, Send, History, X, MessageSquare, Copy, Check, Trash2, Sparkles, Loader2, Share2, Globe, Link as LinkIcon, ArrowLeft, Paperclip } from "lucide-react"
 import axios from "axios";
@@ -25,6 +25,7 @@ import {
     deleteChatSessionAction
 } from "@/app/actions/chatActions"
 import { ChatHistorySidebar } from "@/components/chat/ChatHistorySidebar"
+import { ChatScrollToBottomButton } from "@/components/chat/ChatScrollToBottomButton"
 import { MemoizedReactMarkdown, ChatMarkdownComponents } from "@/components/chat/ChatContent"
 import remarkGfm from "remark-gfm"
 import {
@@ -57,8 +58,86 @@ export default function CareerChatClient() {
     const [sharingLoading, setSharingLoading] = useState(false)
     const [historyLoading, setHistoryLoading] = useState(false)
     const [attachedFile, setAttachedFile] = useState<File | null>(null)
+    const [showScrollButton, setShowScrollButton] = useState(false)
+    const scrollContainerRef = useRef<HTMLDivElement>(null)
+    const latestMessageRef = useRef<HTMLDivElement>(null)
+    const skeletonRef = useRef<HTMLDivElement>(null)
+    const isNearBottomRef = useRef(true)
+    const prevMessagesLenRef = useRef(0)
     const searchParams = useSearchParams()
     const urlChatId = searchParams.get("chatId")
+
+    const handleScroll = useCallback(() => {
+        const el = scrollContainerRef.current
+        if (!el) return
+        const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
+        const nearBottom = distanceFromBottom < 120
+        isNearBottomRef.current = nearBottom
+        setShowScrollButton(!nearBottom && messages.length > 0)
+    }, [messages.length])
+
+    const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
+        const el = scrollContainerRef.current
+        if (!el) return
+        el.scrollTo({ top: el.scrollHeight, behavior })
+        isNearBottomRef.current = true
+        setShowScrollButton(false)
+    }, [])
+
+    const scrollToElementInsideContainer = useCallback(
+        (target: HTMLElement | null, behavior: ScrollBehavior = "smooth", topPadding = 24) => {
+            const container = scrollContainerRef.current
+            if (!container || !target) return
+            const containerRect = container.getBoundingClientRect()
+            const targetRect = target.getBoundingClientRect()
+            const targetTop = container.scrollTop + (targetRect.top - containerRect.top) - topPadding
+            container.scrollTo({ top: Math.max(0, targetTop), behavior })
+        },
+        []
+    )
+
+    // Briefly AI-style smart scroll (strictly scoped to the chat container, never scrolls the window/screen):
+    // - Instant bottom jump when loading a full chat session from history
+    // - Smooth scroll to bottom when the user sends a prompt or skeleton starts
+    // - Smooth scroll to the START of a newly generated assistant response so long replies read from the top
+    // - Never override if the user manually scrolled up to read earlier messages
+    useEffect(() => {
+        const prevLen = prevMessagesLenRef.current
+        const currLen = messages.length
+        prevMessagesLenRef.current = currLen
+
+        if (currLen === 0) {
+            setShowScrollButton(false)
+            isNearBottomRef.current = true
+            return
+        }
+
+        // Initial load of an existing multi-message session
+        if (prevLen === 0 && currLen > 2 && !loading) {
+            requestAnimationFrame(() => scrollToBottom("auto"))
+            return
+        }
+
+        const lastMsg = messages[currLen - 1]
+
+        if (loading) {
+            isNearBottomRef.current = true
+            requestAnimationFrame(() => scrollToBottom("smooth"))
+            return
+        }
+
+        if (lastMsg?.role === "user") {
+            isNearBottomRef.current = true
+            requestAnimationFrame(() => scrollToBottom("smooth"))
+            return
+        }
+
+        if (lastMsg?.role === "assistant" && currLen > prevLen && isNearBottomRef.current) {
+            requestAnimationFrame(() => {
+                scrollToElementInsideContainer(latestMessageRef.current, "smooth", 24)
+            })
+        }
+    }, [messages, loading, scrollToBottom, scrollToElementInsideContainer])
 
     // Sync URL Chat ID with session
     useEffect(() => {
@@ -321,13 +400,13 @@ export default function CareerChatClient() {
     };
 
     return (
-        <div className="flex flex-col h-screen bg-slate-950 relative overflow-hidden">
+        <div className="flex flex-col h-[100dvh] max-h-[100dvh] bg-slate-950 relative overflow-hidden">
             {/* Background Decoration */}
             <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-600/5 blur-[120px] -mr-48 -mt-48 rounded-full pointer-events-none" />
             <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-purple-600/5 blur-[120px] -ml-48 -mb-48 rounded-full pointer-events-none" />
 
             {/* Top Header Section */}
-            <div className="max-w-7xl mx-auto px-6 py-8 w-full">
+            <div className="max-w-7xl mx-auto px-6 py-6 w-full shrink-0">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-white/5 pb-5">
                     <div className="flex items-center justify-between w-full">
                         <Link href="/ai-tools" className="inline-flex items-center gap-2 text-slate-500 hover:text-white transition-colors mb-0 group">
@@ -424,7 +503,11 @@ export default function CareerChatClient() {
             </div>
 
             {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto px-6 py-10 flex flex-col space-y-12 custom-scrollbar">
+            <div
+                ref={scrollContainerRef}
+                onScroll={handleScroll}
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 pt-8 pb-16 scroll-pb-12 flex flex-col space-y-12 custom-scrollbar"
+            >
                 {messages.length === 0 ? (
                     <div className="flex-1 flex flex-col items-center justify-center max-w-4xl mx-auto w-full">
                         <div className="text-center mb-12 space-y-6">
@@ -453,9 +536,13 @@ export default function CareerChatClient() {
                         </div>
                     </div>
                 ) : (
-                    <div className="max-w-7xl mx-auto w-full space-y-10">
+                    <div className="max-w-7xl mx-auto w-full space-y-10 pb-4">
                         {messages.map((msg, idx) => (
-                            <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-4 duration-500`}>
+                            <div
+                                key={idx}
+                                ref={idx === messages.length - 1 ? latestMessageRef : undefined}
+                                className={`scroll-mt-8 flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-4 duration-500`}
+                            >
                                 <div className={`max-w-[85%] relative ${msg.role === 'user' ? 'w-fit' : 'w-full'}`}>
                                     <div className={`p-8 rounded-[2.5rem] text-base leading-relaxed font-medium shadow-2xl backdrop-blur-3xl ${msg.role === 'user'
                                         ? 'bg-blue-600 text-white rounded-tr-none border border-blue-400/30'
@@ -479,7 +566,10 @@ export default function CareerChatClient() {
                             </div>
                         ))}
                         {loading && (
-                            <div className="flex justify-start animate-in fade-in slide-in-from-bottom-4 duration-500">
+                            <div
+                                ref={skeletonRef}
+                                className="flex justify-start animate-in fade-in slide-in-from-bottom-4 duration-500 scroll-mb-8"
+                            >
                                 <div className="max-w-[85%] w-full relative">
                                     <div className="p-8 rounded-[2.5rem] rounded-tl-none bg-white/5 border border-white/10 shadow-2xl backdrop-blur-3xl space-y-3">
                                         <Skeleton className="h-4 w-3/4 bg-white/10" />
@@ -498,8 +588,14 @@ export default function CareerChatClient() {
             </div>
 
             {/* Bottom Input Area */}
-            <div className="px-6 pb-5 pt-4 bg-transparent shrink-0 mt-auto relative z-10 w-full">
+            <div className="px-6 pb-5 pt-3 bg-gradient-to-t from-slate-950 via-slate-950/95 to-transparent shrink-0 mt-auto relative z-10 w-full">
                 <div className="max-w-7xl mx-auto flex flex-col gap-3">
+                    <div className="absolute -top-11 left-0 right-0 flex justify-center z-20 pointer-events-none">
+                        <ChatScrollToBottomButton
+                            visible={showScrollButton}
+                            onClick={() => scrollToBottom("smooth")}
+                        />
+                    </div>
                     {attachedFile && (
                         <div className="flex items-center gap-3 px-4 py-3 bg-white/10 backdrop-blur-3xl border border-white/20 rounded-2xl w-fit animate-in fade-in slide-in-from-bottom-2">
                             <div className="flex flex-col">
