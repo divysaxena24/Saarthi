@@ -459,12 +459,14 @@ export async function retrieveRagContext(
 
     const queryEmbedding = await generateEmbedding(query || "career profile resume goals");
     const queryTokens = tokenize(query || "career profile resume goals");
+    const hasQueryEmbedding = Boolean(queryEmbedding);
 
-    const scored: RetrievedChunk[] = rows
+    const scored: (RetrievedChunk & { usedVector: boolean })[] = rows
         .filter((r) => !alwaysOnIds.has(r.sourceId))
         .map((r) => {
             let vectorScore = 0;
-            if (queryEmbedding && r.embedding) {
+            const usedVector = Boolean(hasQueryEmbedding && r.embedding);
+            if (usedVector && queryEmbedding && r.embedding) {
                 try {
                     const docVec = JSON.parse(r.embedding) as number[];
                     vectorScore = cosineSimilarity(queryEmbedding, docVec);
@@ -473,7 +475,7 @@ export async function retrieveRagContext(
                 }
             }
             const lexScore = lexicalSimilarity(queryTokens, r.content);
-            const score = queryEmbedding && r.embedding
+            const score = usedVector
                 ? vectorScore * 0.75 + lexScore * 0.25
                 : lexScore;
 
@@ -482,12 +484,16 @@ export async function retrieveRagContext(
                 sourceId: r.sourceId,
                 content: r.content,
                 score,
+                usedVector,
             };
         });
 
-    scored.sort((a, b) => b.score - a.score);
+    // Drop irrelevant chunks below minimum similarity threshold to prevent context pollution & hallucination
+    const relevant = scored
+        .filter((c) => c.score >= (c.usedVector ? 0.22 : 0.05))
+        .sort((a, b) => b.score - a.score);
 
-    // Ensure source diversity: include top chunks from resume, profile, and past chat
+    // Ensure source diversity among relevant chunks only
     const selected: RetrievedChunk[] = [];
     const seenContent = new Set<string>();
     const quotas: Record<RagSourceType, number> = {
@@ -498,19 +504,19 @@ export async function retrieveRagContext(
     };
 
     for (const source of Object.keys(quotas) as RagSourceType[]) {
-        const candidates = scored.filter((c) => c.sourceType === source).slice(0, quotas[source]);
+        const candidates = relevant.filter((c) => c.sourceType === source).slice(0, quotas[source]);
         for (const c of candidates) {
             if (!seenContent.has(c.content)) {
-                selected.push(c);
+                selected.push({ sourceType: c.sourceType, sourceId: c.sourceId, content: c.content, score: c.score });
                 seenContent.add(c.content);
             }
         }
     }
 
-    for (const c of scored) {
+    for (const c of relevant) {
         if (selected.length >= topK) break;
         if (!seenContent.has(c.content)) {
-            selected.push(c);
+            selected.push({ sourceType: c.sourceType, sourceId: c.sourceId, content: c.content, score: c.score });
             seenContent.add(c.content);
         }
     }
