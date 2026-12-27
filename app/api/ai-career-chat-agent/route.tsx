@@ -9,6 +9,7 @@ import { resumeAnalysisTable } from "@/lib/db/schema";
 import { desc, eq } from "drizzle-orm";
 import { checkRateLimit, getRequestIP, AI_RATE_LIMIT } from "@/lib/rate-limit";
 import { retrieveRagContext } from "@/lib/ai/rag";
+import { getFullUserProfile } from "@/lib/db/profile";
 
 export async function POST(req: NextRequest) {
     try {
@@ -34,6 +35,19 @@ export async function POST(req: NextRequest) {
 
         // Retrieve always-on Profile + RAG Context (Profile, Input Resume, Past Chat History)
         let ragContextText = "";
+        const ragSources: { sourceType: string; label: string; snippet?: string }[] = [];
+        const seenSourceLabels = new Set<string>();
+        const pushSource = (sourceType: string, label: string, snippet?: string) => {
+            const key = `${sourceType}:${label}`;
+            if (seenSourceLabels.has(key)) return;
+            seenSourceLabels.add(key);
+            ragSources.push({
+                sourceType,
+                label,
+                snippet: snippet ? snippet.replace(/\s+/g, " ").slice(0, 180) : undefined,
+            });
+        };
+
         if (userEmail) {
             try {
                 const rag = await retrieveRagContext(
@@ -41,25 +55,67 @@ export async function POST(req: NextRequest) {
                     userInput || "career mentorship resume profile"
                 );
                 ragContextText = rag.formattedContext;
+                if (rag.alwaysOnProfileSummary) {
+                    pushSource("profile", "Profile Details", rag.alwaysOnProfileSummary);
+                }
+                for (const chunk of rag.retrievedChunks) {
+                    let label = "Knowledge Base";
+                    if (chunk.sourceType === "resume_analysis") {
+                        label = "Resume Details";
+                    } else if (chunk.sourceType === "resume_built") {
+                        label = "Built Resume";
+                    } else if (chunk.sourceType === "chat_history") {
+                        label = "Past Chat History";
+                    } else if (chunk.sourceType === "profile") {
+                        if (chunk.sourceId.startsWith("profile:experience")) label = "Profile Experience";
+                        else if (chunk.sourceId.startsWith("profile:project")) label = "Profile Projects";
+                        else if (chunk.sourceId === "profile:education") label = "Profile Education";
+                        else if (chunk.sourceId === "profile:achievements") label = "Profile Achievements";
+                        else label = "Profile Details";
+                    }
+                    pushSource(chunk.sourceType, label, chunk.content);
+                }
             } catch (ragError) {
                 console.warn(
-                    "RAG retrieval fallback to latest resume:",
+                    "RAG retrieval fallback to profile & latest resume:",
                     ragError instanceof Error ? ragError.message : String(ragError)
                 );
-                const [latestResume] = await db.select()
-                    .from(resumeAnalysisTable)
-                    .where(eq(resumeAnalysisTable.userEmail, userEmail))
-                    .orderBy(desc(resumeAnalysisTable.createdAt))
-                    .limit(1);
+                const [fallbackProfile, latestResumeRows] = await Promise.all([
+                    getFullUserProfile(userEmail).catch(() => null),
+                    db.select()
+                        .from(resumeAnalysisTable)
+                        .where(eq(resumeAnalysisTable.userEmail, userEmail))
+                        .orderBy(desc(resumeAnalysisTable.createdAt))
+                        .limit(1),
+                ]);
+                const latestResume = latestResumeRows[0];
+                const fallbackParts: string[] = [];
+
+                if (fallbackProfile) {
+                    const summary = [
+                        fallbackProfile.name ? `Name: ${fallbackProfile.name}` : "",
+                        fallbackProfile.currentRole ? `Role: ${fallbackProfile.currentRole}` : "",
+                        fallbackProfile.university ? `University: ${fallbackProfile.university}` : "",
+                        fallbackProfile.skills?.length
+                            ? `Skills: ${fallbackProfile.skills.map((s) => s.skillName).join(", ")}`
+                            : "",
+                    ].filter(Boolean).join("\n");
+                    if (summary) {
+                        fallbackParts.push(`--- [PROFILE DETAILS] ---\n${summary}`);
+                        pushSource("profile", "Profile Details", summary);
+                    }
+                }
 
                 if (latestResume?.resumeText) {
-                    ragContextText = `
---- [USER'S PROFILE RESUME CONTEXT] ---
-RESUME CONTENT:
-${latestResume.resumeText}
----------------------------------------
-`;
+                    fallbackParts.push(`--- [RESUME DETAILS] ---\n${latestResume.resumeText}`);
+                    pushSource(
+                        "resume_analysis",
+                        latestResume.resumeName ? `Resume Details (${latestResume.resumeName})` : "Resume Details",
+                        latestResume.resumeText
+                    );
                 }
+
+                ragContextText = fallbackParts.join("\n\n");
             }
         }
 
@@ -76,9 +132,9 @@ ${latestResume.resumeText}
         const isInterviewMode = /\b(mock interview|interview me|practice interview|ask me (a |an |some )?(interview )?question|quiz me|test my knowledge|behavioral question|technical question)\b/i.test(
             userInput || ""
         ) || (
-            /\b(mock interview|interview me|practice interview|quiz me)\b/i.test(combinedRecent) &&
-            !/\b(stop interview|end interview|exit interview)\b/i.test(userInput || "")
-        );
+                /\b(mock interview|interview me|practice interview|quiz me)\b/i.test(combinedRecent) &&
+                !/\b(stop interview|end interview|exit interview)\b/i.test(userInput || "")
+            );
 
         const modeInstructions = isInterviewMode
             ? `ACTIVE MODE: MOCK INTERVIEW
@@ -98,6 +154,7 @@ ${latestResume.resumeText}
         - NO conversational filler (e.g., "I understand your point").
         - NO long essays. Keep answers focused (max 2-3 short paragraphs or clean bullet points).
         - Use bolding for key takeaways and action items.
+        - NEVER use em dashes (—) or en dashes (–); always use a normal hyphen (-).
 
         GROUNDING & ANTI-HALLUCINATION RULES:
         - Only state facts about the user's background, projects, metrics, or past chats that explicitly appear in the CONTEXT below.
@@ -125,6 +182,7 @@ ${latestResume.resumeText}
                     const pdfParse = typeof pdf === 'function' ? pdf : (pdf as unknown as { default: any }).default || pdf;
                     const data = await pdfParse(buffer);
                     appendedText = `\n\n--- [Attached PDF Document: ${fileName || "Document.pdf"}] ---\n${data.text}\n---`;
+                    pushSource("attached_file", fileName || "Attached PDF", data.text);
                 } catch (pdfError: unknown) {
                     console.error("PDF Parsing Error:", pdfError instanceof Error ? pdfError.message : "Unknown error");
                     return NextResponse.json({ error: "Failed to parse PDF document. Please ensure it's not password protected." }, { status: 422 });
@@ -132,6 +190,7 @@ ${latestResume.resumeText}
             } else if (fileType.startsWith("text/")) {
                 const text = Buffer.from(fileBase64, "base64").toString("utf-8");
                 appendedText = `\n\n--- [Attached Text Document: ${fileName || "Document.txt"}] ---\n${text}\n---`;
+                pushSource("attached_file", fileName || "Attached TXT", text);
             } else {
                 return NextResponse.json({ error: "Unsupported file format. Please upload a PDF or TXT file." }, { status: 400 });
             }
@@ -187,8 +246,11 @@ ${latestResume.resumeText}
             throw new Error("Invalid response structure from AI provider");
         }
 
-        const aiResponse = data.choices[0].message.content;
-        return NextResponse.json({ output: aiResponse });
+        const rawAiResponse = data.choices[0].message.content;
+        // Guarantee no em dash or en dash appears in any response
+        const aiResponse = rawAiResponse.replace(/[—–]/g, "-");
+
+        return NextResponse.json({ output: aiResponse, sources: ragSources });
 
     } catch (error: unknown) {
         // chatWithGroq already logs errors, but we catch them for the HTTP response
