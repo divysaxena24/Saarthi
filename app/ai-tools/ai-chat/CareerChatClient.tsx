@@ -26,6 +26,8 @@ import {
 } from "@/app/actions/chatActions"
 import { ChatHistorySidebar } from "@/components/chat/ChatHistorySidebar"
 import { ChatScrollToBottomButton } from "@/components/chat/ChatScrollToBottomButton"
+import { ChatMessageActions } from "@/components/chat/ChatMessageActions"
+import { ChatMessageSources, type ChatSource } from "@/components/chat/ChatMessageSources"
 import { MemoizedReactMarkdown, ChatMarkdownComponents } from "@/components/chat/ChatContent"
 import remarkGfm from "remark-gfm"
 import {
@@ -43,6 +45,7 @@ import {
 interface Message {
     role: 'user' | 'assistant';
     content: string;
+    sources?: ChatSource[];
 }
 
 export default function CareerChatClient() {
@@ -315,11 +318,13 @@ export default function CareerChatClient() {
             })
 
             const aiResponse = result.data.output;
+            const aiSources = Array.isArray(result.data.sources) ? result.data.sources : undefined;
             if (!aiResponse) throw new Error("No response received from AI");
 
             const aiMessage: Message = {
                 role: "assistant",
-                content: aiResponse
+                content: aiResponse,
+                sources: aiSources
             }
             setMessages(prev => [...prev, aiMessage]);
             setLoading(false);
@@ -549,12 +554,20 @@ export default function CareerChatClient() {
                                         : 'bg-white/5 text-slate-200 border border-white/10 rounded-tl-none prose prose-invert prose-slate max-w-none'
                                         }`}>
                                         {msg.role === 'assistant' ? (
-                                            <MemoizedReactMarkdown
-                                                remarkPlugins={[remarkGfm]}
-                                                components={ChatMarkdownComponents}
-                                            >
-                                                {msg.content}
-                                            </MemoizedReactMarkdown>
+                                            <>
+                                                <MemoizedReactMarkdown
+                                                    remarkPlugins={[remarkGfm]}
+                                                    components={ChatMarkdownComponents}
+                                                >
+                                                    {msg.content}
+                                                </MemoizedReactMarkdown>
+                                                <ChatMessageSources sources={msg.sources} />
+                                                <ChatMessageActions
+                                                    content={msg.content}
+                                                    chatId={currentChatId}
+                                                    onShareFallback={currentChatId ? () => setIsShareModalOpen(true) : undefined}
+                                                />
+                                            </>
                                         ) : (
                                             msg.content
                                         )}
