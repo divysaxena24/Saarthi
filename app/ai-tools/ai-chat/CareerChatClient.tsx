@@ -14,6 +14,7 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
+import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "sonner"
 import { Toaster } from "@/components/ui/sonner"
 import { ChatItem } from "@/types"
@@ -477,6 +478,21 @@ export default function CareerChatClient() {
                                 </div>
                             </div>
                         ))}
+                        {loading && (
+                            <div className="flex justify-start animate-in fade-in slide-in-from-bottom-4 duration-500">
+                                <div className="max-w-[85%] w-full relative">
+                                    <div className="p-8 rounded-[2.5rem] rounded-tl-none bg-white/5 border border-white/10 shadow-2xl backdrop-blur-3xl space-y-3">
+                                        <Skeleton className="h-4 w-3/4 bg-white/10" />
+                                        <Skeleton className="h-4 w-full bg-white/10" />
+                                        <Skeleton className="h-4 w-5/6 bg-white/10" />
+                                        <Skeleton className="h-4 w-2/3 bg-white/10" />
+                                    </div>
+                                    <div className="absolute -bottom-6 left-4 text-[10px] font-black text-slate-600 uppercase tracking-widest">
+                                        Saarthi AI
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
