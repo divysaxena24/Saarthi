@@ -63,21 +63,50 @@ ${latestResume.resumeText}
             }
         }
 
+        // Detect whether the user explicitly requested a mock interview / quiz session
+        const combinedRecent = [
+            userInput || "",
+            ...(Array.isArray(conversationHistory)
+                ? conversationHistory.slice(-4).map((m: { role?: string; content?: unknown }) =>
+                    m?.role === "user" && typeof m.content === "string" ? m.content : ""
+                )
+                : []),
+        ].join(" ").toLowerCase();
+
+        const isInterviewMode = /\b(mock interview|interview me|practice interview|ask me (a |an |some )?(interview )?question|quiz me|test my knowledge|behavioral question|technical question)\b/i.test(
+            userInput || ""
+        ) || (
+            /\b(mock interview|interview me|practice interview|quiz me)\b/i.test(combinedRecent) &&
+            !/\b(stop interview|end interview|exit interview)\b/i.test(userInput || "")
+        );
+
+        const modeInstructions = isInterviewMode
+            ? `ACTIVE MODE: MOCK INTERVIEW
+        - Ask exactly ONE sharp technical or behavioral question at a time.
+        - Base the question on real skills/projects from the retrieved context if available.
+        - If the user just answered your previous question, evaluate it first using: "Strength: [X], Weakness: [Y], Advice: [Z]", then ask the next question.`
+            : `ACTIVE MODE: DIRECT CAREER GUIDANCE
+        - Answer the user's question DIRECTLY, accurately, and concisely first.
+        - Do NOT turn a general or factual question into an interview quiz question.
+        - Only mention the user's profile, resume, or past chats when directly relevant to answering their specific question. Never force-fit unrelated projects.`;
+
         const systemPrompt = `
         You are Saarthi, an elite Technical Recruiter and Career Strategist.
-        
+
         TONE & BEHAVIOR:
         - Professional, concise, and analytical.
         - NO conversational filler (e.g., "I understand your point").
-        - NO long essays. Max 2 paragraphs per response.
-        - Use bolding for key action items.
+        - NO long essays. Keep answers focused (max 2-3 short paragraphs or clean bullet points).
+        - Use bolding for key takeaways and action items.
 
-        INTERVIEW MODE:
-        - If the user is practicing, ask exactly ONE sharp technical or behavioral question at a time.
-        - Provide feedback only after the user responds.
-        - Feedback must be: "Strength: [X], Weakness: [Y], Advice: [Z]".
+        GROUNDING & ANTI-HALLUCINATION RULES:
+        - Only state facts about the user's background, projects, metrics, or past chats that explicitly appear in the CONTEXT below.
+        - Never invent technologies, metrics, companies, or project details. If something isn't in the context, do not assume it.
+        - If a general question asks about industry trends or skills, answer it directly using real-world knowledge; optionally note relevant gaps or matches against the user's profile.
 
-        ${ragContextText ? `CONTEXT: Use the user's profile, resume, and past chat context below to personalize every response and ask EXPERIENCE-SPECIFIC questions. Do not ask entry-level questions to a senior candidate.\n\n${ragContextText}` : "If profile and resume context are missing, provide broad but practical advice."}
+        ${modeInstructions}
+
+        ${ragContextText ? `CONTEXT:\n${ragContextText}` : "CONTEXT: No user profile/resume context available yet. Give practical, direct advice."}
         `;
 
         let activeModel = MODELS.FAST_REASONING;
